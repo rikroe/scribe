@@ -300,6 +300,35 @@ async def test_writer_engine_creation_failure(hass, caplog):
         assert writer._pool is None
         assert writer._connected is False
 
+
+@pytest.mark.asyncio
+async def test_writer_pool_disables_statement_cache(hass, mock_pool):
+    """Test GreptimeDB-compatible asyncpg pool settings."""
+    writer = ScribeWriter(
+        hass=hass,
+        db_url="postgresql://user:pass@host/db",
+        chunk_interval="7 days",
+        compress_after="60 days",
+        record_states=True,
+        record_events=True,
+        batch_size=2,
+        flush_interval=5,
+        max_queue_size=10000,
+        buffer_on_failure=True,
+        table_name_states="states",
+        table_name_events="events",
+    )
+
+    with patch(
+        "custom_components.scribe.writer.asyncpg.create_pool",
+        new_callable=AsyncMock,
+        return_value=mock_pool,
+    ) as create_pool, patch.object(writer, "init_db", new_callable=AsyncMock):
+        await writer.start()
+
+    assert create_pool.await_args.kwargs["statement_cache_size"] == 0
+    await writer.stop()
+
 @pytest.mark.asyncio
 async def test_writer_init_db_failure(writer, mock_pool, mock_db_connection):
     """Test init_db failure."""

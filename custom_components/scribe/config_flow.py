@@ -60,7 +60,11 @@ def _normalize_dsn(db_url: str) -> str:
 async def _test_connection(db_url: str) -> bool:
     """Attempt a real connection to validate the database URL."""
     try:
-        conn = await asyncpg.connect(dsn=_normalize_dsn(db_url), timeout=5)
+        conn = await asyncpg.connect(
+            dsn=_normalize_dsn(db_url),
+            timeout=5,
+            statement_cache_size=0,
+        )
         await conn.close()
         return True
     except Exception as e:

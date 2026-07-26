@@ -309,7 +309,8 @@ class ScribeWriter:
                         min_size=1,
                         max_size=10,
                         ssl=ssl_arg,
-                        init=_init_connection
+                        init=_init_connection,
+                        statement_cache_size=0,
                     )
                     # Expose pool as _engine so migration.py can use it
                     self._engine = self._pool

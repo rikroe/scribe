@@ -11,6 +11,26 @@ from custom_components.scribe.const import (
     CONF_ENABLE_USERS,
 )
 from custom_components.scribe import async_setup_entry
+from custom_components.scribe.config_flow import _test_connection
+
+
+@pytest.mark.asyncio
+async def test_connection_disables_statement_cache():
+    """Test GreptimeDB-compatible asyncpg connection settings."""
+    connection = AsyncMock()
+    with patch(
+        "custom_components.scribe.config_flow.asyncpg.connect",
+        new_callable=AsyncMock,
+        return_value=connection,
+    ) as connect:
+        assert await _test_connection("postgresql+asyncpg://user:pass@host/db")
+
+    connect.assert_awaited_once_with(
+        dsn="postgresql://user:pass@host/db",
+        timeout=5,
+        statement_cache_size=0,
+    )
+    connection.close.assert_awaited_once()
 
 @pytest.fixture
 def mock_config_entry():
